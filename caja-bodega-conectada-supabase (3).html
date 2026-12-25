@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Caja de la bodega</title>
+<style>
+:root{--bg:#eef3f1;--c:#fff;--t:#17302b;--m:#5d716c;--a:#0b6e5a;--y:#ffd23f;--r:#b3261e;--l:#cfdcd8}
+*{box-sizing:border-box}body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--t)}
+header{background:var(--a);padding:10px;display:flex;gap:8px;flex-wrap:wrap}
+button,input{font:inherit;padding:9px 12px;border:1px solid var(--l);border-radius:6px;background:var(--c);color:var(--t)}
+button{cursor:pointer}.p{background:var(--a);color:#fff;border-color:var(--a)}.on{background:var(--y)}:disabled{opacity:.4}
+main{padding:12px}.v{display:grid;grid-template-columns:1fr 360px;gap:12px;align-items:start}@media(max-width:780px){.v{grid-template-columns:1fr}}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
+.i{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.i img,.f{width:80px;height:80px;object-fit:contain}.f{display:grid;place-items:center;background:var(--bg);font-size:32px;font-weight:700;color:var(--m)}
+aside,.box{background:var(--c);padding:12px;border-radius:8px}.row{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--l)}.row span{flex:1}
+.tot{font-size:28px;font-weight:800}.vu{background:var(--y);color:#17302b;padding:12px;border-radius:8px;font-size:26px;font-weight:800;margin:8px 0}.falta{background:var(--r);color:#fff}
+.w{width:100%;margin:4px 0}dialog{border:0;border-radius:10px;width:min(420px,94vw);background:var(--c);color:var(--t)}small{color:var(--m)}
+</style></head><body>
+<header><button data-v="vender">Vender</button><button data-v="productos">Productos</button><button data-v="historial">Historial</button></header>
+<main id="m"></main><dialog id="d"></dialog><dialog id="login"><h2>Ingresar a la caja</h2><p>Usa el correo y contraseña del usuario compartido de Supabase.</p><input class="w" id="email" type="email" placeholder="Correo"><input class="w" id="password" type="password" placeholder="Contraseña"><p id="login-error" style="color:#b3261e"></p><button class="p w" id="login-btn">Iniciar sesión</button></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const BASE=`Cereal grande|3.30;Piqueo Pequeño|1;Jalapeño|2;Toortees|2;Cheese Tris|1.5;Cuates|;Lays|2;Doritos|2;Cheetos|1.5;Chizitos|.5;Chizitos Grande|;Cereal pequeño|.8;Canchita Salada|1;Gloria Yogurt pequeño|2;Gloria Yogurt Vasito|2;Batimix|3.5;Gloria Yogurt 500 gr|3.8;Gloria Yogurt 946 gr|6.5;Aruba pequeño|1.8;Gloria Leche Entera|5;Gelatina + Flan Maria|2;Gelatina Maria|1.5;Gloria Queso Fundido 136 gr|6;Gloria Mantequilla 50gr|3.5;Gloria Shake|4.5;Del Valle Frugos 1.5L|6.5;Del Valle Frugos 2.35 ml|1.5;Pulp 3.15 ml|1.5;Pulpin 145 ml|.7;Sporade 500 ml|2.7;Volt|2.7;Pilsen Lata|7.2;Inka Cola Personal 600 ml|3.5;CocaKola Personal 600 ml|3.5;Concordia 450ml|;Guarana 450 ml|2.5;Big Cola 400 ml|1.5;Cifrut 350 ml|;KR 350 ml|;Pepsi Jumbo 750 ml|;Fresh Del Valle 500 ml|1.8;Del Valle Frugos Fresh 1.5 L|5;KR 1.035 L|;Big Cola 1.035 L|;Fury Energy 350 ml|;ORO 3L|;BigCola 3L|8.5;KR 1.7L|;Big Cola 1.7L|;Inka Cola 2.5L|10.5;San Luis Manzana Personal|2.5;Fanta 500 ml|;Sporade 1.5L|7;Cifrut 1.5L|;Pepsi 2L|;Cielo Personak|1.2;Cielo 2.5L|4;Inka 1.5 L vidrio|;Coka 1.5L vidrio|6.5;Fanta de 3L|10;Sprite Personal|2.5;Inka Cola 1.5L Plastico|;CocaCola 1L Plastico|;Rits|1;Rits Grande|;ChocoChics|1;Tentacion|;Chocman|;Chocman Duo|;Gracitas|;Vainilla|;Vainilla Grande|;ChocoBum|;Casino|;Casino Grande|;Picaras|1.7;Morocha|;Canoñazo|2;Blackout|1.2;Margarita|;Margarita Grande|;Soda V|;Soda SanJorge Roja|1;Soda San Jorge Familiar|2;Soda San Jorge Cocina|3.8;Rellenita|1.2;Nik|;Nik Grande|;Oreo|;Oreo Grande|;Animalito|;Crakelet|;Bonle FAMILIAR CAJA|;Bonle Sin Lactosa FAMILIAR CAJA|;Bonle Lata Rosada|2.5;Bonle Lata Azul|3;Gloria whole Milk|;Gloria Zero Lacto|;Gloria Mermelada|6.5;Gloria Mermelada Sobre|2;Gloria Sin lactosa Lata|3.8;Gloria Ligth Roja Lata|;Gloria Leche Lata|4;Gloria Leche Lata Pequeña|2.5;Gloria Leche Lata Roja Pequeña|2.2;Gloria Leche Lata celeste Pequeña|;Gloria Leche Condensada|6;Leche La Ideal Lata|6.5;Sello de Oro|2.5;Manty Mantequilla|5.8;Quaquer Viejito|2.5;Avena Quinua 3 ositos|1.5;Milo|1.5;Panquita|;Aji molido Amarillo|;Gelatina Universal|3.8;Cafetal|1.2;Harina Sin Preparar|1.2;Polvo de Hornear|4.8;Atun Florida Grated|5.5;Atun Florida Trozos|5.7;Campomar Atun|3.5;Doña Gumi Atun|3.5;Arroz 1K|4.5|k;Sal Marina|;Ajinomen|1.5;Ajinomen Picante|;Huevo 1Kl|4|k;Cebolla|4.5|k;Tomate|4.5|k;Aceite Cil|9;Aceite cocinero|9.5;Aceite don sabor|7;Aceite Estrellita chico|2;papa rosada|5.5|k;Azucar 1Kl|3.8|k;Deliarroz|.4;Fideos Anita 1Kl|4.6;Fideos Anita 1/4|1.3;Mayonesa|3.5;Mayonesa con tapa|7.5;patito|1.5;InkaCola 3L|14;CokaCola 3L|14;yofresh|2.5;Chocolata Bonle Cajita|1.5`;
+const $=s=>document.querySelector(s),m=$('#m'),d=$('#d');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const S=n=>'S/ '+Number(n).toFixed(2),r2=n=>Math.round((n+Number.EPSILON)*100)/100;
+const SUPABASE_URL='https://ljxxvticqwtvrdomktpc.supabase.co';
+const SUPABASE_KEY='sb_publishable_AiBMHj292WHouOldnFNPAg_IpgwSR3f';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let P=[],V=[],C=[],view='vender',q='',paga='',sesion=null;
+const baseProducts=()=>BASE.split(';').map((x,i)=>{const[n,p,k]=x.split('|');return{n,p:p?+p:null,k:!!k,img:'',code:''}});
+const save=async(target=null)=>{try{const pendientes=target?[target]:P;for(const p of pendientes){let img=p.img||null;if(img&&img.startsWith('data:')){const blob=await (await fetch(img)).blob(),path=`producto-${p.id||'nuevo'}-${Date.now()}.jpg`;const up=await sb.storage.from('productos-bodega').upload(path,blob,{contentType:'image/jpeg',upsert:true});if(up.error)throw up.error;img=sb.storage.from('productos-bodega').getPublicUrl(path).data.publicUrl;p.img=img;}const row={nombre:p.n,precio:p.p,por_peso:p.k,codigo_barras:p.code||null,imagen_url:img,activo:true};const res=await sb.from('productos').upsert(p.id?{id:p.id,...row}:row).select().single();if(res.error)throw res.error;p.id=res.data.id;}return true;}catch(e){console.error(e);alert('No se pudo guardar en la nube: '+(e.message||e));return false;}}
+async function cargarNube(){const a=await sb.from('productos').select('*').eq('activo',true).order('id');if(a.error)throw a.error;if(!a.data.length){const ins=await sb.from('productos').insert(baseProducts().map(p=>({nombre:p.n,precio:p.p,por_peso:p.k,imagen_url:null,codigo_barras:null}))).select();if(ins.error)throw ins.error;P=ins.data.map(mapProduct);}else P=a.data.map(mapProduct);await cargarVentas();}
+function mapProduct(x){return{id:x.id,n:x.nombre,p:x.precio==null?null:Number(x.precio),k:!!x.por_peso,img:x.imagen_url||'',code:x.codigo_barras||''}}
+async function cargarVentas(){const r=await sb.from('ventas').select('*, detalle_ventas(*)').order('fecha',{ascending:false});if(r.error)throw r.error;V=r.data.map(v=>({id:v.id,f:new Date(v.fecha).getTime(),estado:v.estado,items:(v.detalle_ventas||[]).map(i=>({txt:i.por_peso?`${Number(i.cantidad).toFixed(3)} kg ${i.nombre_producto}`:`${Number(i.cantidad)} x ${i.nombre_producto}`,sub:Number(i.subtotal),id:i.producto_id,cant:Number(i.cantidad),pu:Number(i.precio_unitario),k:i.por_peso})),t:Number(v.total),pago:Number(v.pago),v:Number(v.vuelto)}));}
+async function iniciar(){const {data}=await sb.auth.getSession();sesion=data.session;if(!sesion){$('#login').showModal();return;}try{await cargarNube();$('#login').close();render();}catch(e){alert('No se pudo cargar la información de Supabase: '+(e.message||e));}}
+$('#login-btn').onclick=async()=>{const b=$('#login-btn');b.disabled=true;$('#login-error').textContent='Conectando…';const {data,error}=await sb.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#password').value});b.disabled=false;if(error){$('#login-error').textContent='No se pudo ingresar. Revisa el correo y la contraseña.';return;}sesion=data.session;await iniciar();};
+sb.auth.onAuthStateChange((_event,session)=>{sesion=session;if(!session){P=[];V=[];$('#login').showModal();}else if(!P.length){setTimeout(iniciar,0);}});
+const pic=p=>p.img?`<img src="${esc(p.img)}" alt="${esc(p.n)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'f',textContent:'${esc((p.n||'?')[0])}'}))">`:`<div class="f" data-auto-img="${p.id}" title="Buscando foto de ${esc(p.n)}">${esc((p.n||'…')[0])}</div>`;
+const list=()=>P.filter(p=>(p.n+' '+p.code).toLowerCase().includes(q.toLowerCase()));
+const total=()=>r2(C.reduce((a,c)=>a+c.sub,0));
+let colaFotos=[],procesandoFotos=false,estadoFotos='';
+const normaliza=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\b(ml|gr|g|kg|l|litro|litros|unidad|unidades|1k|1kl)\b/g,' ').replace(/\s+/g,' ').trim();
+const pausa=ms=>new Promise(r=>setTimeout(r,ms));
+async function consultarFotos(nombre){
+ const term=normaliza(nombre); if(!term)return null;
+ const urls=[
+  'https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=30&fields=product_name,brands,quantity,image_front_small_url,image_front_url,image_url,countries_tags&search_terms='+encodeURIComponent(nombre),
+  'https://world.openfoodfacts.net/cgi/search.pl?search_simple=1&action=process&json=1&page_size=30&fields=product_name,brands,quantity,image_front_small_url,image_front_url,image_url,countries_tags&search_terms='+encodeURIComponent(nombre)
+ ];
+ for(const url of urls){
+  try{const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000);const resp=await fetch(url,{signal:ctrl.signal,mode:'cors'});clearTimeout(timer);if(!resp.ok)continue;const data=await resp.json();const arr=(data.products||[]).filter(x=>x.image_front_small_url||x.image_front_url||x.image_url);
+   const tokens=term.split(' ').filter(t=>t.length>=3 && !['pequeno','grande','personal','familiar','lata','plastico','vidrio'].includes(t));
+   const scored=arr.map(x=>{const name=normaliza([x.product_name,x.brands,x.quantity].join(' '));let hits=tokens.filter(t=>name.includes(t)).length;let peru=(x.countries_tags||[]).some(t=>String(t).includes('peru'))?2:0;let score=hits*3+peru;return {x,score,hits}}).sort((a,b)=>b.score-a.score);
+   const best=scored[0];if(best&&best.hits>0)return best.x.image_front_small_url||best.x.image_front_url||best.x.image_url;
+  }catch(e){}
+ }
+ return null;
+}
+async function procesarColaFotos(){
+ if(procesandoFotos)return;procesandoFotos=true;
+ while(colaFotos.length){const p=colaFotos.shift();if(!p||p.img)continue;
+  estadoFotos=`Buscando fotos… ${P.filter(x=>x.img).length}/${P.length}`;actualizarEstadoFotos();
+  const url=await consultarFotos(p.n);
+  if(url){p.img=url;await sb.from('productos').update({imagen_url:url}).eq('id',p.id);document.querySelectorAll(`[data-auto-img="${CSS.escape(String(p.id))}"]`).forEach(el=>{const im=document.createElement('img');im.src=url;im.alt=p.n;im.loading='lazy';im.onerror=()=>{im.replaceWith(Object.assign(document.createElement('div'),{className:'f',textContent:(p.n||'?')[0]}))};el.replaceWith(im)});}
+  await pausa(450);
+ }
+ procesandoFotos=false;estadoFotos=`Fotos encontradas: ${P.filter(x=>x.img).length} de ${P.length}.`;
+ actualizarEstadoFotos();
+}
+function actualizarEstadoFotos(){const el=document.getElementById('estado-fotos');if(el)el.textContent=estadoFotos;}
+function cargarFotosFaltantes(){colaFotos=P.filter(p=>!p.img);if(!colaFotos.length){estadoFotos='Todos los productos ya tienen foto guardada.';actualizarEstadoFotos();return;}estadoFotos=`Preparando ${colaFotos.length} búsquedas de fotos…`;actualizarEstadoFotos();procesarColaFotos();}
+function activarFotosAuto(){if(P.some(p=>!p.img)&&!procesandoFotos&&!colaFotos.length)cargarFotosFaltantes();}
+function grid(){$('#g').innerHTML=list().map(p=>`<button class="i" data-id="${p.id}">${pic(p)}<span>${esc(p.n)}</span><b>${p.p==null?'Sin precio':S(p.p)+(p.k?' /kg':'')}</b></button>`).join('')||'<p>No está. Agrégalo en Productos.</p>';activarFotosAuto()}
+function vuelto(){const t=total(),v=r2(+paga-t),b=$('#vu');b.hidden=!C.length||paga==='';b.className='vu'+(v<0?' falta':'');b.textContent=v<0?'Falta '+S(-v):'Tienes que dar de vuelto '+S(v);$('#ok').disabled=!C.length||paga===''||v<0}
+function render(){
+document.querySelectorAll('header button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+if(view==='historial'){const hoy=new Date().toDateString(),th=V.filter(v=>v.estado!=='anulada'&&new Date(v.f).toDateString()===hoy).reduce((a,v)=>a+v.t,0);
+m.innerHTML=`<div class="box"><div class="tot">Vendido hoy: ${S(th)}</div><p><button id="csv">Descargar ventas (Excel)</button> <button id="bk">Descargar copia</button> <label>Restaurar copia <input type="file" id="rs" accept=".json"></label></p>${V.slice().reverse().map(v=>`<div class="row"><span><b>${new Date(v.f).toLocaleString('es-PE')}</b> ${v.estado==='anulada'?'<strong style="color:#b3261e">· ANULADA</strong>':''}<br><small>${v.items.map(i=>esc(i.txt)).join(', ')}</small><br>Total ${S(v.t)} · Pagó ${S(v.pago)} · Vuelto ${S(v.v)}</span>${v.estado==='anulada'?'':'<button data-del="'+v.id+'">Anular</button>'}</div>`).join('')||'Aún no hay ventas.'}</div>`;return}
+const bus=`<input class="w" id="q" placeholder="Buscar producto o escanear código" value="${esc(q)}">`;
+if(view==='productos')m.innerHTML=`<button class="p" id="new">Agregar producto</button> <button id="retry-fotos">Buscar fotos faltantes</button><p><small id="estado-fotos">${esc(estadoFotos)}</small></p>${bus}<div class="g" id="g"></div>`;
+else m.innerHTML=`<div class="v"><section><button id="retry-fotos">Buscar fotos faltantes</button><p><small id="estado-fotos">${esc(estadoFotos)}</small></p>${bus}<div class="g" id="g"></div></section><aside><h3>Cuenta</h3>${C.map((c,i)=>`<div class="row"><span>${esc(c.txt)}</span><b>${S(c.sub)}</b><button data-x="${i}" aria-label="Quitar">✕</button></div>`).join('')||'<small>Toca un producto.</small>'}<div class="tot">Total ${S(total())}</div><label>¿Con cuánto paga?<input class="w" id="pg" type="number" step="0.10" min="0" value="${paga}"></label>${[1,2,5,10,20,50,100,200].map(n=>`<button data-b="${n}">${n}</button>`).join(' ')} <button data-b="x">Exacto</button><div class="vu" id="vu"></div><button class="p w" id="ok">Registrar venta</button></aside></div>`;
+grid();if(view==='vender')vuelto()}
+function add(p){
+if(p.p==null||p.k)return pedir(p);
+const c=C.find(c=>c.id===p.id&&!c.k&&c.pu===p.p);
+if(c){c.cant++}else C.push({id:p.id,cant:1,pu:p.p,n:p.n});
+C.forEach(c=>{if(!c.k){c.sub=r2(c.cant*c.pu);c.txt=c.cant+' x '+c.n}});render()}
+function pedir(p){
+d.innerHTML=`<h3>${esc(p.n)}</h3><label>Precio ${p.k?'por kilo':'por unidad'}<input class="w" id="pr" type="number" step="0.10" value="${p.p??''}"></label>${p.k?'<label>Peso en kilos (ej. 0.25)<input class="w" id="kg" type="number" step="0.005"></label><label>o cuánto pide en soles<input class="w" id="so" type="number" step="0.10"></label><div class="tot" id="res">S/ 0.00</div>':''}<label><input type="checkbox" id="gp" ${p.p==null?'checked':''}> Guardar este precio</label><p><button class="p" id="si">Agregar a la cuenta</button> <button id="no">Cancelar</button></p>`;
+d.showModal();
+const calc=()=>{const so=+$('#so').value;return so||r2((+$('#kg').value)*(+$('#pr').value))};
+d.oninput=e=>{if(!p.k)return;if(e.target.id==='so')$('#kg').value=+$('#pr').value?(e.target.value/$('#pr').value).toFixed(3):'';if(e.target.id==='kg')$('#so').value='';$('#res').textContent=S(calc())};
+$('#no').onclick=()=>d.close();
+$('#si').onclick=()=>{const pr=+$('#pr').value,sub=p.k?calc():pr;if(!(pr>0&&sub>0))return alert('Pon el precio y la cantidad.');if($('#gp').checked){p.p=pr;save(p)}d.close();
+if(p.k){C.push({id:p.id,k:true,sub,txt:(+$('#kg').value).toFixed(3)+' kg '+p.n});render()}else{const c=C.find(c=>c.id===p.id&&c.pu===pr);if(c)c.cant++;else C.push({id:p.id,cant:1,pu:pr,n:p.n});C.forEach(c=>{if(!c.k){c.sub=r2(c.cant*c.pu);c.txt=c.cant+' x '+c.n}});render()}}}
+function editar(p){
+let img=p?.img||'';
+d.innerHTML=`<h3>${p?'Editar':'Nuevo'} producto</h3><input class="w" id="n" placeholder="Nombre" value="${esc(p?.n||'')}"><input class="w" id="pr" type="number" step="0.10" placeholder="Precio S/" value="${p?.p??''}"><input class="w" id="co" inputmode="numeric" placeholder="Código de barras (opcional)" value="${esc(p?.code||'')}"><label><input type="checkbox" id="k" ${p?.k?'checked':''}> Se vende por peso (precio por kilo)</label><p><button id="bus">Buscar foto en internet</button> <label>o subir foto <input type="file" id="fo" accept="image/*"></label></p><div id="pv">${img?`<img src="${esc(img)}" width="80" alt="">`:''}</div><div class="g" id="rr"></div><p><button class="p" id="si">Guardar producto</button> <button id="no">Cancelar</button> ${p?'<button id="br">Eliminar</button>':''}</p>`;
+d.oninput=null;d.showModal();
+const ver=u=>{img=u;$('#pv').innerHTML=`<img src="${esc(u)}" width="80" alt="">`};
+$('#no').onclick=()=>d.close();
+if(p)$('#br').onclick=async()=>{if(confirm('¿Eliminar '+p.n+'?')){P=P.filter(x=>x!==p);const z=await sb.from('productos').delete().eq('id',p.id);if(z.error)return alert(z.error.message);d.close();render()}};
+$('#fo').onchange=e=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=160/Math.max(i.width,i.height);c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ver(c.toDataURL('image/jpeg',.7))};i.src=URL.createObjectURL(e.target.files[0])};
+$('#bus').onclick=async()=>{const rr=$('#rr'),co=$('#co').value.trim(),base='https://world.openfoodfacts.org';rr.textContent='Buscando…';
+try{const r=await fetch(co?`${base}/api/v2/product/${encodeURIComponent(co)}.json`:`${base}/cgi/search.pl?search_simple=1&action=process&json=1&page_size=12&search_terms=${encodeURIComponent($('#n').value)}`);
+if(!r.ok&&r.status!==404)throw 0;const j=await r.json(),a=(co?[j.product]:j.products||[]).filter(x=>x&&x.image_front_small_url);
+rr.innerHTML=a.map(x=>`<button type="button" class="i" data-u="${esc(x.image_front_small_url)}" data-n="${esc(x.product_name||'')}"><img src="${esc(x.image_front_small_url)}" alt="">${esc(x.product_name||'')}</button>`).join('')||'Sin resultados. Prueba un nombre más corto o sube una foto.'}catch{rr.textContent='No respondió el servicio. Revisa el internet o espera un minuto.'}};
+$('#rr').addEventListener('click',e=>{const b=e.target.closest('button[data-u]');if(!b)return;e.preventDefault();const url=b.getAttribute('data-u');if(url){ver(url);if(!$('#n').value)$('#n').value=b.getAttribute('data-n')||'';}});
+$('#si').onclick=async()=>{const n=$('#n').value.trim();if(!n)return alert('Falta el nombre.');const x={...(p?{id:p.id}:{}),n,p:+$('#pr').value>0?+$('#pr').value:null,k:$('#k').checked,img,code:$('#co').value.trim()};if(p)Object.assign(p,x);else P.push(x);if(!await save(x)){if(!p)P=P.filter(z=>z!==x);return;}await cargarNube();d.close();render()}}
+const bajar=(n,t)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t]));a.download=n;a.click()};
+document.onclick=async e=>{const b=e.target.closest('button');if(!b||d.contains(b))return;const x=b.dataset;
+if(x.v){view=x.v;q='';render()}
+else if(x.id){const p=P.find(p=>p.id==x.id);view==='vender'?add(p):editar(p)}
+else if(x.x){C.splice(+x.x,1);render()}
+else if(x.b){paga=x.b==='x'?total().toFixed(2):x.b;$('#pg').value=paga;vuelto()}
+else if(b.id==='new')editar()
+else if(b.id==='retry-fotos'){colaFotos=[];cargarFotosFaltantes()}
+else if(b.id==='ok'){const t=total(),items=C.map(c=>({producto_id:c.id,cantidad:c.k?Number((c.sub/(P.find(p=>p.id===c.id)?.p||c.pu||0)).toFixed(3)):c.cant,precio_unitario:c.k?(P.find(p=>p.id===c.id)?.p||c.pu):c.pu,nombre_producto:c.k?c.txt.replace(/^.*? kg /,''):c.n,por_peso:!!c.k}));const {error}=await sb.rpc('registrar_venta',{p_items:items,p_pago:+paga});if(error)return alert('No se pudo registrar: '+error.message);await cargarVentas();alert('Venta registrada. Vuelto: '+S(paga-t));C=[];paga='';q='';render()}
+else if(x.del){if(confirm('¿Anular esta venta? Se conservará en el historial como anulada.')){const {error}=await sb.rpc('anular_venta',{p_venta_id:x.del});if(error)return alert(error.message);await cargarVentas();render()}}
+else if(b.id==='bk')bajar('copia-bodega.json',JSON.stringify({P,V}))
+else if(b.id==='csv')bajar('ventas.csv','\ufeffFecha;Productos;Total;Pago;Vuelto\n'+V.map(v=>[new Date(v.f).toLocaleString('es-PE').replace(/;/g,','),v.items.map(i=>i.txt).join(' + ').replace(/;/g,','),v.t,v.pago,v.v].join(';')).join('\n'))};
+m.oninput=e=>{if(e.target.id==='q'){q=e.target.value;grid()}if(e.target.id==='pg'){paga=e.target.value;vuelto()}};
+m.onkeydown=e=>{if(e.target.id==='q'&&e.key==='Enter'&&view==='vender'){const p=P.find(p=>p.code&&p.code===q.trim());if(p){q='';render();add(p)}}};
+m.onchange=async e=>{if(e.target.id!=='rs')return;try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.P)||!Array.isArray(j.V))throw 0;if(confirm('Esto reemplaza tus datos actuales.')){P=j.P;V=j.V;save();render()}}catch{alert('Ese archivo no es una copia válida.')}};
+iniciar();
+</script></body></html>
